@@ -206,7 +206,7 @@ function defCell(t) {
   };
   for (const title of ['Primary role', 'Secondary role', 'Status roles']) byGroup.find((g) => g.title === title).items.sort((a, b) => rank(a) - rank(b));
   // item states: width, then selected, then focused — bg, bg-hover, text, outline
-  const ITEM = ['outline-width', 'selected-bg', 'selected-bg-hover', 'selected-text-color', 'selected-outline', 'focused-bg', 'focused-text-color', 'focused-outline'];
+  const ITEM = ['outline-width', 'selected-bg', 'selected-bg-hover', 'selected-text-color', 'selected-outline', 'focused-bg', 'focused-text-color', 'focused-outline-color', 'focused-outline'];
   byGroup.find((g) => g.title === 'Item states').items.sort((a, b) => ITEM.indexOf(a.short) - ITEM.indexOf(b.short));
   // palette: slot N, then the text on it
   const pal = byGroup.find((g) => g.title === 'Palette');

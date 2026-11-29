@@ -210,7 +210,10 @@ derived, that cost is close to zero.
 
 **Why the fill and the text color are separate.** The vivid fill is often too light to read as
 text. `#dc2626` danger red on a dark background has a contrast of about 3.6:1. So `-text-color`
-is a separate token: a darker shade in light mode, a lighter one in dark mode.
+is a separate token: a darker shade in light mode, a lighter one in dark mode. For primary and
+secondary it is derived, and since 2.3.0 held to 4.5:1 for any fill (a fixed 25% of white left a
+navy primary at 2.2–2.8:1 in dark mode) — the same contrast limit as the focus color,
+[section 9](#9-item-states-focused-selected-checked).
 
 **Why one tint per role.** 1.x had `-bg`, `-bg-light`, `-bg-subtle` and `-border` per role. `-bg`
 turned out to be an exact copy of `-color`, nobody read `-border`, and `-bg-light` and
@@ -282,9 +285,14 @@ divider between areas, and it is meant to be quiet. When controls used it too, a
 on a white card was nearly invisible. `--base-input-border-color` has about twice the divider's
 contrast, so a field reads as a field.
 
-**Why a focus halo.** A focused input changes its border to the primary color and adds a soft
-halo, `--base-input-box-shadow-focus`. A border-color change alone was too subtle to notice,
-especially on a field that already had a colored border.
+**Why a focus ring, not a halo (2.3.0).** A focused input changes its border to the focus color
+and adds `--base-input-box-shadow-focus`. A border-color change alone was too subtle to notice,
+especially on a field that already had a colored border. Until 2.3.0 the addition was a soft 3px
+halo at 5% of the primary — on white it read as a faint shadow, and the field's only real change
+was its 1px border going from grey to blue, two colors of nearly the same lightness. Now it is a
+solid ring of the focus color outside the border, sized so border + ring = `--base-outline-width`
+(2px): one clear band, no layout shift. A translucent halo (Bootstrap-style, 35%) and a 3px band
+were compared on examples-contrast CO02 and turned down — still shadow-like / heavier than needed.
 
 **Copies follow their source.** Tokens that are "the same as X" are written as `var(X)`, not as
 X's value pasted in. `--base-input-text-color` is `var(--base-text-color-1)`;
@@ -307,6 +315,13 @@ Explorer or macOS Finder:
 | **checked** | the item's checkbox is ticked | the checkbox only, no row style |
 
 Pointer hover (`--base-hover-bg`) is not an item state; it is the general interaction overlay.
+
+**Why every focus mark is 2px (2.3.0).** `--base-outline-width` was 1px. In the focus color a 1px
+line passes the color contrast, but it is easy to miss: on a button it reads as a hairline. WCAG 2.2
+(2.4.13 Focus Appearance) asks for an indicator about 2px thick, which is also what GitHub (Primer)
+and Tailwind (`ring-2`) draw. One width for every focus mark — item rows (inset), fields (border +
+ring), buttons / links / checkboxes (outline outside) — keeps one knob; a separate token for
+controls was considered and turned down as a second knob nobody would set differently.
 
 **Why focus is an outline with no fill.** Focus and selection are separate, so keyboard users
 can see where the cursor is *inside* a selection. If focus were also a fill, a focused selected
@@ -331,6 +346,33 @@ use the wrong set. So the plan was:
    *selected*.
 
 This way no release changes what an existing name means while the old code still compiles.
+
+**Why the focus color is not the primary (2.3.0).** `--base-focused-outline` used to be the raw
+primary. That is fine for the default blue on white, but a theme with a navy primary got a ring of
+1.4:1 in dark mode — and so did every component, because each drew its ring from the primary or its
+own accent. Even the default blue was only 2.4:1 on a *hovered* row in dark mode, where a focused
+row often is. WCAG wants 3:1 for a focus indicator. So the color has its own derived token,
+`--base-focused-outline-color`: the primary, moved toward white (dark) or black (light) only as far
+as needed to reach 3:1 on the lightest / darkest default surface it is drawn on.
+
+*How it is computed.* Contrast is a function of luminance, and in linear sRGB luminance is a plain
+sum, `0.2126 r + 0.7152 g + 0.0722 b`. Scaling the channels down, or mixing them toward white, by
+an amount computed from that sum hits a target luminance exactly — in pure CSS, with relative
+colors. Light mode does only that (scaling keeps hue and saturation). Dark mode first lifts the
+OKLCH lightness (keeps the hue: navy becomes periwinkle, not grey), clips the result to sRGB, then
+does the exact luminance step. The paths turned down:
+- *A fixed mix* (the old 25% white of `--base-primary-text-color`): right for colors near the
+  default, 2.2:1 for a deep navy. No fixed amount covers every primary.
+- *An OKLCH lightness clamp alone*: keeps the chroma, which pushes a saturated blue outside sRGB; the
+  browser clips it, and the ring lands near 2:1. Without the clip step in between, the luminance
+  maths reads the unclipped channels and is off too (2.5:1).
+- *Linear mixing alone*: exact, but washes a navy out to grey.
+
+The limits are constants tuned to the default surfaces: a relative color reads only one origin
+color, so it can't measure the theme's actual surface. A theme with much lighter dark surfaces gets
+less margin. `--base-primary-text-color` / `--base-secondary-text-color` got the same treatment
+for 4.5:1. `examples-contrast.html` shows before / now and a 72-primary sweep;
+`e2e/contrast.spec.ts` locks it in all three engines.
 
 **Drop targets are a fourth look.** When something is dragged over a tree or list, the target
 uses `--base-drop-target-*`, a **success** tint by default, not primary. A drop target next to a
@@ -516,6 +558,7 @@ again. Each one has a rule now, and most are caught by the check or the parity t
 | Literal fallbacks for derived tokens (`#2563eb` hover) | Correct only for the default accent | The contract formula on the component's own accent (C3) |
 | Inline `z-index: 10000` in JavaScript | Overrides the token, so the page can't restack it | Read the z-index token |
 | Inventing `--base-*` names in examples (`--base-input-background`) | Sets nothing, and tests that check it pass for the wrong reason | Only contract names (C1 also scans HTML and Markdown) |
+| Focus ring drawn with the raw primary or the component accent (web-components-core dialog / sheet; grid, dropzone, daterangepicker; the contract itself until 2.3.0) | With a navy primary the ring is ~1.4:1 in dark mode; even the default blue is 2.4:1 on a hovered row | `--base-focused-outline` / `--base-focused-outline-color` ([section 9](#9-item-states-focused-selected-checked)) |
 | A palette carried over from another project (web-components-core's `/menu`, 2026-10: Fluent UI `#0078d4`, `#2b2b2b`, black scrim), then copied into the sheet, modal and dialog | A second look without base-variables.css, never compared to the contract; in dark mode a neutral grey instead of slate. Compared side by side, the contract looked better (2026-11-25) | Fallbacks equal the contract defaults; run the check in the repo that writes the fallbacks, not only in the repos that copy them |
 
 ---

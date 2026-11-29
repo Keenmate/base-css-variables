@@ -67,7 +67,7 @@
    * longer matches and the outline spills outside the row. Primary-derived
    * tints are mode-invariant (color-mix with transparent works on any surface).
    * ==================================================================== */
-  --base-outline-width: 1px;                             /* Width for *-outline; consumers inset by −this */
+  --base-outline-width: 2px;                             /* Width for *-outline and focus rings; items inset by −this (2.3.0: was 1px) */
   --base-selected-text-color: currentColor;              /* Text on a selected item (currentColor = unchanged) */
   --base-selected-outline: none;                         /* Outline shorthand, e.g. var(--base-outline-width) solid … */
   --base-focused-bg: transparent;                        /* The outline alone marks focus */
@@ -486,17 +486,26 @@
    * warning, info): hover / active = the fill 15% / 30% toward black (light) or white
    * (dark); bg-subtle = tint, 10% / 20%, and 15% / 30% on hover. Status roles hand-set
    * their -text-color (inputs); primary / secondary derive it: the fill 45% toward
-   * black (light) / 25% toward white (dark). */
+   * black (light) / 25% toward white (dark), then held to a luminance limit so it
+   * stays readable (4.5:1) for any fill — a navy primary in dark mode, a yellow one
+   * in light. The limit works in linear sRGB, where luminance is
+   * 0.2126 r + 0.7152 g + 0.0722 b, so it is exact: light mode scales the channels
+   * down to luminance ≤ 0.15 (same hue and saturation, darker); dark mode first lifts
+   * the OKLCH lightness to ≥ 0.7 (keeps the hue: navy → periwinkle, not grey), clips
+   * that to sRGB, then mixes toward white up to luminance ≥ 0.38 — each step only as
+   * far as needed, so a color that already passes is unchanged. The limits are tuned
+   * to the default surfaces (main, page, elevated, subtle, the selected tint).
+   * examples-contrast.html shows it. */
   --base-primary-color-hover: light-dark(color-mix(in srgb, black 15%, var(--base-primary-color)), color-mix(in srgb, white 15%, var(--base-primary-color)));
   --base-primary-color-active: light-dark(color-mix(in srgb, black 30%, var(--base-primary-color)), color-mix(in srgb, white 30%, var(--base-primary-color)));
   --base-primary-bg-subtle: light-dark(color-mix(in srgb, var(--base-primary-color) 10%, transparent), color-mix(in srgb, var(--base-primary-color) 20%, transparent));  /* Primary tint: badges, chips, soft fills */
   --base-primary-bg-subtle-hover: light-dark(color-mix(in srgb, var(--base-primary-color) 15%, transparent), color-mix(in srgb, var(--base-primary-color) 30%, transparent));
-  --base-primary-text-color: light-dark(color-mix(in srgb, black 45%, var(--base-primary-color)), color-mix(in srgb, white 25%, var(--base-primary-color)));
+  --base-primary-text-color: light-dark(color(from color(from color-mix(in srgb, black 45%, var(--base-primary-color)) srgb-linear calc(r * min(1, 0.15 / (0.2126 * r + 0.7152 * g + 0.0722 * b))) calc(g * min(1, 0.15 / (0.2126 * r + 0.7152 * g + 0.0722 * b))) calc(b * min(1, 0.15 / (0.2126 * r + 0.7152 * g + 0.0722 * b)))) srgb r g b), color(from color(from color(from oklch(from color-mix(in srgb, white 25%, var(--base-primary-color)) max(l, 0.7) c h) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1)) srgb-linear calc(r + (1 - r) * clamp(0, (0.38 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) / (1 - (0.2126 * r + 0.7152 * g + 0.0722 * b)), 1)) calc(g + (1 - g) * clamp(0, (0.38 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) / (1 - (0.2126 * r + 0.7152 * g + 0.0722 * b)), 1)) calc(b + (1 - b) * clamp(0, (0.38 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) / (1 - (0.2126 * r + 0.7152 * g + 0.0722 * b)), 1))) srgb r g b));
   --base-secondary-color-hover: light-dark(color-mix(in srgb, black 15%, var(--base-secondary-color)), color-mix(in srgb, white 15%, var(--base-secondary-color)));
   --base-secondary-color-active: light-dark(color-mix(in srgb, black 30%, var(--base-secondary-color)), color-mix(in srgb, white 30%, var(--base-secondary-color)));
   --base-secondary-bg-subtle: light-dark(color-mix(in srgb, var(--base-secondary-color) 10%, transparent), color-mix(in srgb, var(--base-secondary-color) 20%, transparent));
   --base-secondary-bg-subtle-hover: light-dark(color-mix(in srgb, var(--base-secondary-color) 15%, transparent), color-mix(in srgb, var(--base-secondary-color) 30%, transparent));
-  --base-secondary-text-color: light-dark(color-mix(in srgb, black 45%, var(--base-secondary-color)), color-mix(in srgb, white 25%, var(--base-secondary-color)));
+  --base-secondary-text-color: light-dark(color(from color(from color-mix(in srgb, black 45%, var(--base-secondary-color)) srgb-linear calc(r * min(1, 0.15 / (0.2126 * r + 0.7152 * g + 0.0722 * b))) calc(g * min(1, 0.15 / (0.2126 * r + 0.7152 * g + 0.0722 * b))) calc(b * min(1, 0.15 / (0.2126 * r + 0.7152 * g + 0.0722 * b)))) srgb r g b), color(from color(from color(from oklch(from color-mix(in srgb, white 25%, var(--base-secondary-color)) max(l, 0.7) c h) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1)) srgb-linear calc(r + (1 - r) * clamp(0, (0.38 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) / (1 - (0.2126 * r + 0.7152 * g + 0.0722 * b)), 1)) calc(g + (1 - g) * clamp(0, (0.38 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) / (1 - (0.2126 * r + 0.7152 * g + 0.0722 * b)), 1)) calc(b + (1 - b) * clamp(0, (0.38 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) / (1 - (0.2126 * r + 0.7152 * g + 0.0722 * b)), 1))) srgb r g b));
   --base-success-color-hover: light-dark(color-mix(in srgb, black 15%, var(--base-success-color)), color-mix(in srgb, white 15%, var(--base-success-color)));
   --base-success-color-active: light-dark(color-mix(in srgb, black 30%, var(--base-success-color)), color-mix(in srgb, white 30%, var(--base-success-color)));
   --base-success-bg-subtle: light-dark(color-mix(in srgb, var(--base-success-color) 10%, transparent), color-mix(in srgb, var(--base-success-color) 20%, transparent));
@@ -514,10 +523,17 @@
   --base-info-bg-subtle: light-dark(color-mix(in srgb, var(--base-info-color) 10%, transparent), color-mix(in srgb, var(--base-info-color) 20%, transparent));
   --base-info-bg-subtle-hover: light-dark(color-mix(in srgb, var(--base-info-color) 15%, transparent), color-mix(in srgb, var(--base-info-color) 30%, transparent));
 
-  /* ITEM STATES (see the item-state comment in :root) */
+  /* ITEM STATES (see the item-state comment in :root)
+   * FOCUS: --base-focused-outline-color is the primary held to 3:1 (WCAG 2.4.11 / 1.4.11)
+   * on every default surface, a hovered row included — the same steps as the role
+   * text colors: light mode luminance ≤ 0.235; dark mode OKLCH lightness ≥ 0.72, then
+   * luminance ≥ 0.33. The default blue is unchanged in light mode and a step lighter
+   * in dark (it was 2.4:1 on a hovered row). Components draw focus with --base-focused-outline, or this
+   * color — never the raw primary. */
   --base-selected-bg: var(--base-primary-bg-subtle);  /* Selected item = the primary tint */
   --base-selected-bg-hover: var(--base-selected-bg);  /* Selected row keeps its tint on hover */
-  --base-focused-outline: var(--base-outline-width) solid var(--base-primary-color);  /* Keyboard-focus outline (drawn inset) */
+  --base-focused-outline-color: light-dark(color(from color(from var(--base-primary-color) srgb-linear calc(r * min(1, 0.235 / (0.2126 * r + 0.7152 * g + 0.0722 * b))) calc(g * min(1, 0.235 / (0.2126 * r + 0.7152 * g + 0.0722 * b))) calc(b * min(1, 0.235 / (0.2126 * r + 0.7152 * g + 0.0722 * b)))) srgb r g b), color(from color(from color(from oklch(from var(--base-primary-color) max(l, 0.72) c h) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1)) srgb-linear calc(r + (1 - r) * clamp(0, (0.33 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) / (1 - (0.2126 * r + 0.7152 * g + 0.0722 * b)), 1)) calc(g + (1 - g) * clamp(0, (0.33 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) / (1 - (0.2126 * r + 0.7152 * g + 0.0722 * b)), 1)) calc(b + (1 - b) * clamp(0, (0.33 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) / (1 - (0.2126 * r + 0.7152 * g + 0.0722 * b)), 1))) srgb r g b));  /* Focus color: the primary, lifted / darkened just enough for 3:1 (see FOCUS below) */
+  --base-focused-outline: var(--base-outline-width) solid var(--base-focused-outline-color);  /* Keyboard-focus outline (drawn inset) */
 
   /* DROP TARGET — where a dragged item / file can land (tree rows, dropzones, column
    * reorder). Success tint by default, so a drop target never looks like the
@@ -537,9 +553,9 @@
   --base-input-border-color: light-dark(color-mix(in srgb, var(--base-text-color-1) 45%, var(--base-main-bg)), color-mix(in srgb, var(--base-text-color-1) 35%, var(--base-main-bg)));  /* Control outline — stronger than the divider */
   --base-input-border: var(--base-border-width) solid var(--base-input-border-color);
   --base-input-border-hover: var(--base-border-width) solid var(--base-primary-color);
-  --base-input-border-focus: var(--base-border-width) solid var(--base-primary-color);
-  --base-input-shadow-color-focus: color-mix(in srgb, var(--base-primary-color) 5%, transparent);  /* Focus halo tone; set this to tune it */
-  --base-input-box-shadow-focus: 0 0 0 3px var(--base-input-shadow-color-focus);  /* Soft halo around a focused field */
+  --base-input-border-focus: var(--base-border-width) solid var(--base-focused-outline-color);  /* Same readable color as the focus outline */
+  --base-input-shadow-color-focus: var(--base-focused-outline-color);  /* Focus ring tone (2.3.0: was a 5% halo); set this to tune it */
+  --base-input-box-shadow-focus: 0 0 0 calc(var(--base-outline-width) - var(--base-border-width)) var(--base-input-shadow-color-focus);  /* Ring outside the focus-colored border: border + ring = --base-outline-width */
   --base-input-placeholder-color: var(--base-text-color-3);  /* Readable hint, same tone as the field's icons */
   --base-input-bg-disabled: var(--base-disabled-bg);
   --base-input-icon-color: var(--base-text-color-3);  /* Icons inside inputs (clear ✕, chevron, calendar) */

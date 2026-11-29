@@ -26,6 +26,12 @@ const setRootVar = (page: Page, name: string, value: string) =>
 const style = (loc: Locator, prop: string) =>
   loc.evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), prop);
 
+/** A computed color as 8-bit sRGB [r, g, b]: the contrast-limited tokens compute to color(srgb …) floats. */
+const rgb8 = (c: string) => {
+  const n = c.match(/-?[\d.]+(e-?\d+)?/g)!.slice(0, 3).map(Number);
+  return c.startsWith('color(') ? n.map((v) => Math.round(v * 255) + 0) : n;
+};
+
 /** outline-width / outline-offset as numbers (px). */
 async function ring(loc: Locator): Promise<{ width: number; offset: number; style: string }> {
   return loc.evaluate((el) => {
@@ -54,14 +60,17 @@ test.beforeEach(async ({ page }) => open(page));
 
 test.describe('token defaults', () => {
   test('ships the item-state tokens with the documented defaults', async ({ page }) => {
-    expect(await rootVar(page, '--base-outline-width')).toBe('1px');
+    expect(await rootVar(page, '--base-outline-width')).toBe('2px'); // 2.3.0: was 1px
     expect(await rootVar(page, '--base-selected-bg')).toMatch(/color-mix\(in srgb, #3b82f6 10%, transparent\)/);
     expect(await rootVar(page, '--base-selected-bg-hover')).toMatch(/color-mix\(in srgb, #3b82f6 10%, transparent\)/);
     expect(await rootVar(page, '--base-selected-text-color')).toBe('currentColor');
     expect(await rootVar(page, '--base-selected-outline')).toBe('none');
     expect(await rootVar(page, '--base-focused-bg')).toBe('transparent');
     expect(await rootVar(page, '--base-focused-text-color')).toBe('currentColor');
-    expect(await rootVar(page, '--base-focused-outline')).toBe('1px solid #3b82f6');
+    // The outline is the width + the focus color (the primary held to 3:1 — unchanged for the
+    // default blue in light mode).
+    expect(await rootVar(page, '--base-focused-outline')).toMatch(/^2px solid light-dark\(.*#3b82f6/);
+    expect(rgb8(await resolve(page, 'color', 'var(--base-focused-outline-color)'))).toEqual([59, 130, 246]);
   });
 
   test('old names are gone (pre-release, the 1.0.7 -ring / -text names, rc03 highlighted → selected)', async ({ page }) => {
@@ -79,13 +88,13 @@ test.describe('token defaults', () => {
 
   test('--base-focused-outline composes from --base-outline-width', async ({ page }) => {
     await setRootVar(page, '--base-outline-width', '3px');
-    expect(await rootVar(page, '--base-focused-outline')).toBe('3px solid #3b82f6');
+    expect(await rootVar(page, '--base-focused-outline')).toMatch(/^3px solid light-dark\(.*#3b82f6/);
   });
 
   test('selection tint follows a runtime --base-primary-color override', async ({ page }) => {
     await setRootVar(page, '--base-primary-color', '#ff0000');
     expect(await rootVar(page, '--base-selected-bg')).toMatch(/#ff0000 10%/);
-    expect(await rootVar(page, '--base-focused-outline')).toBe('1px solid #ff0000');
+    expect(await rootVar(page, '--base-focused-outline')).toMatch(/^2px solid light-dark\(.*#ff0000/);
   });
 });
 
@@ -142,7 +151,7 @@ test.describe('reference list — Explorer interaction model', () => {
 });
 
 test.describe('reference list — rendering from the tokens', () => {
-  test('selected row paints --base-selected-bg; focused row an inset 1px ring', async ({ page }) => {
+  test('selected row paints --base-selected-bg; focused row an inset 2px ring', async ({ page }) => {
     await refRow(page, 'Music').click();
     await refRow(page, 'Videos').click({ modifiers: ['Control'] });
     await page.mouse.move(0, 0); // no hover tint
@@ -152,7 +161,7 @@ test.describe('reference list — rendering from the tokens', () => {
     expect(await style(selectedOnly, 'background-color')).toBe(probe);
     expect((await ring(selectedOnly)).style).toBe('none');
 
-    expect(await ring(refRow(page, 'Videos'))).toEqual({ width: 1, offset: -1, style: 'solid' });
+    expect(await ring(refRow(page, 'Videos'))).toEqual({ width: 2, offset: -2, style: 'solid' });
   });
 
   test('a thicker --base-outline-width keeps the ring inset (offset = −width)', async ({ page }) => {
@@ -166,7 +175,7 @@ test.describe('reference list — rendering from the tokens', () => {
     await page.locator('#ctl-wrong').check();
     const r = await ring(refRow(page, 'Music'));
     expect(r.width).toBe(3);
-    expect(r.offset).toBe(-1); // offset still tracks --base-outline-width → 2px of ring outside the row
+    expect(r.offset).toBe(-2); // offset still tracks --base-outline-width → 1px of ring outside the row
   });
 
   test('the ring is an outline, so states never shift layout', async ({ page }) => {
@@ -217,11 +226,11 @@ test.describe('web-treeview reads the same tokens', () => {
   test('focus ring follows --base-outline-width and stays inset', async ({ page }) => {
     await node(page, 'Pictures').click();
     await expect(node(page, 'Pictures')).toHaveClass(/wtv__node-content--focused/);
-    expect(await ring(node(page, 'Pictures'))).toEqual({ width: 1, offset: -1, style: 'solid' });
+    expect(await ring(node(page, 'Pictures'))).toEqual({ width: 2, offset: -2, style: 'solid' });
 
     await page.locator('#ctl-ring-width').fill('3');
     expect(await ring(node(page, 'Pictures'))).toEqual({ width: 3, offset: -3, style: 'solid' });
-    expect(await style(node(page, 'Pictures'), 'outline-color')).toBe(await resolve(page, 'color', 'var(--base-primary-color)'));
+    expect(await style(node(page, 'Pictures'), 'outline-color')).toBe(await resolve(page, 'color', 'var(--base-focused-outline-color)'));
   });
 });
 
@@ -253,12 +262,12 @@ test.describe('web-multiselect reads the same tokens', () => {
   });
 
   test('cursor option gets the inset focus ring, following --base-outline-width', async ({ page }) => {
-    await page.locator('#ctl-ring-width').fill('2');
+    await page.locator('#ctl-ring-width').fill('3');
     await openDropdown(page);
     await page.keyboard.press('ArrowDown');
 
     const focused = ms(page).locator('.ms__option--focused');
     await expect(focused).toHaveCount(1);
-    expect(await ring(focused)).toEqual({ width: 2, offset: -2, style: 'solid' });
+    expect(await ring(focused)).toEqual({ width: 3, offset: -3, style: 'solid' });
   });
 });

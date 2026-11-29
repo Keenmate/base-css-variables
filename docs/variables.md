@@ -21,7 +21,7 @@ Brand blue, kept across light / dark. (Before 2.0.0 this was `--base-accent-*`.)
 | `--base-primary-color-active` | Active / pressed step. *Derived:* 30% black / white |
 | `--base-primary-bg-subtle` | Primary tint for badges, chips, soft fills: `-color` mixed 10% (light) / 20% (dark) into transparent — same pattern as the role tints |
 | `--base-primary-bg-subtle-hover` | The primary tint on hover: 15% (light) / 30% (dark) |
-| `--base-primary-text-color` | Primary as **foreground** on a surface (links, emphasised text). *Derived:* 45% black (light) / 25% white (dark) |
+| `--base-primary-text-color` | Primary as **foreground** on a surface (links, emphasised text). *Derived:* 45% black (light) / 25% white (dark), then held to 4.5:1 on the default surfaces for any primary (luminance ≤ 0.15 light / ≥ 0.38 dark, in linear sRGB; dark mode lifts the OKLCH lightness first, so the hue stays) — a color that already passes is unchanged |
 | `--base-on-primary-text-color` | Text on the primary fill. *Derived:* black or white, whichever reads better on the fill by APCA (Lc ≥ 45 on every default fill); hand-set it for a fill near the tie |
 
 ## Secondary role
@@ -32,7 +32,7 @@ Brand blue, kept across light / dark. (Before 2.0.0 this was `--base-accent-*`.)
 | `--base-secondary-color-active` | Active / pressed step. *Derived:* like primary |
 | `--base-secondary-bg-subtle` | Secondary tint. *Derived:* like primary |
 | `--base-secondary-bg-subtle-hover` | The secondary tint on hover. *Derived:* like primary |
-| `--base-secondary-text-color` | Secondary as foreground on a surface. *Derived:* like primary |
+| `--base-secondary-text-color` | Secondary as foreground on a surface. *Derived:* like primary, the same 4.5:1 limit |
 | `--base-on-secondary-text-color` | Text on the secondary fill. *Derived:* black or white, whichever reads better on the fill by APCA (Lc ≥ 45 on every default fill); hand-set it for a fill near the tie |
 
 ## Background / surface
@@ -72,14 +72,15 @@ written directly into `*-outline` won't move the inset offset, so the outline sp
 
 | Variable | Purpose |
 |----------|---------|
-| `--base-outline-width` | Thickness for `*-outline`; consumers inset the outline by −this (default: `1px`) |
+| `--base-outline-width` | Thickness for `*-outline` and every focus mark — items inset the outline by −this, a field's border + ring add up to it, standalone controls (buttons, links, checkboxes) draw an outline this wide (default: `2px`; `1px` before 2.3.0) |
 | `--base-selected-bg` | Selected item tint. *Derived:* `var(--base-primary-bg-subtle)` (primary at 10% light / 20% dark) |
 | `--base-selected-bg-hover` | Selected item on hover. *Derived:* same as `--base-selected-bg` |
 | `--base-selected-text-color` | Text on a selected item (default: `currentColor` = unchanged) |
 | `--base-selected-outline` | Selected item outline shorthand (default: `none`) |
 | `--base-focused-bg` | Focused item background (default: `transparent`, the outline alone marks focus) |
 | `--base-focused-text-color` | Text on the focused item (default: `currentColor`) |
-| `--base-focused-outline` | Keyboard-focus outline shorthand. *Derived:* `var(--base-outline-width) solid var(--base-primary-color)` |
+| `--base-focused-outline-color` | The focus color: the primary held to 3:1 on every default surface, a hovered row included (luminance ≤ 0.235 light / ≥ 0.33 dark, in linear sRGB; dark mode lifts the OKLCH lightness first, so the hue stays). The default blue is unchanged in light mode, a step lighter in dark. Draw focus with this or `--base-focused-outline`, never the raw primary |
+| `--base-focused-outline` | Keyboard-focus outline shorthand. *Derived:* `var(--base-outline-width) solid var(--base-focused-outline-color)` |
 
 ### Drop target
 Where a dragged item or file can land: tree rows, dropzones, grid column reorder, pure-admin's file
@@ -117,9 +118,9 @@ selection next to it; a theme restyles every drop here without touching selectio
 | `--base-input-border-color` | Outline of a control: inputs, checkboxes, outline (secondary) buttons. *Derived:* `--base-text-color-1` mixed into `--base-main-bg`, 45% light / 35% dark — about twice the divider's contrast, so a field reads as a field. `--base-border-color` stays the quiet divider |
 | `--base-input-border` | Input border shorthand (normal). *Derived:* from `--base-border-width` + `--base-input-border-color` |
 | `--base-input-border-hover` | Input border on hover. *Derived:* primary color |
-| `--base-input-border-focus` | Input border on focus. *Derived:* primary color |
-| `--base-input-shadow-color-focus` | Tone of the halo around a focused input. *Derived:* 5% of `--base-primary-color` |
-| `--base-input-box-shadow-focus` | Focus halo shorthand (`box-shadow`). *Derived:* `0 0 0 3px var(--base-input-shadow-color-focus)`; components with a different halo size reuse the color token |
+| `--base-input-border-focus` | Input border on focus. *Derived:* `--base-focused-outline-color` (readable for any primary) |
+| `--base-input-shadow-color-focus` | Color of the ring around a focused input. *Derived:* `--base-focused-outline-color` (a 5% primary halo before 2.3.0) |
+| `--base-input-box-shadow-focus` | Focus ring shorthand (`box-shadow`), drawn outside the focus-colored border so the two make one solid band. *Derived:* `0 0 0 calc(var(--base-outline-width) - var(--base-border-width)) var(--base-input-shadow-color-focus)` (`1px` by default) |
 | `--base-input-placeholder-color` | Placeholder text — the same tone as the field's icons. *Derived:* `var(--base-text-color-3)` |
 | `--base-input-bg-disabled` | Disabled input background. *Derived:* `var(--base-disabled-bg)` |
 | `--base-input-icon-color` | Icons inside an input (clear ✕, chevron, calendar, search). *Derived:* `var(--base-text-color-3)` |

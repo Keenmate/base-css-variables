@@ -43,7 +43,7 @@ and the open questions. Read it before changing token structure; add to it when 
 + `<h2>` per chapter, `kmwc:entry none` — there is no JS entry) plus the `index.html` landing;
 every chapter heading starts with its page code and number, `<h2>TH01 · …</h2>` (TH theming, LD light / dark,
 RO roles, SU surfaces, FO forms, IS item states, SZ sizing, IC icons, MO motion, LO loader, VA variables; design
-notes: DE derived, FS fill states, RS role steps, DT drop target), so the user can point at one. Feature pages
+notes: DE derived, FS fill states, RS role steps, DT drop target, CO contrast), so the user can point at one. Feature pages
 come first in the index; the design notes carry a "Design note" badge. `examples-mock.css` / `examples-mock.js`
 hold the shared mock app (plain CSS reading only `--base-*`), the vendor component loader and `resolveColor()`.
 Run `npx base-contract-check examples-*.html examples-mock.*` after editing a page;
@@ -101,6 +101,7 @@ traces this end-to-end for the primary color — read it before touching token s
   re-themed scope recalculates. A new derived token goes there, never as a pasted literal.
   `examples-derived.html` compares the formulas against the compiled pure-admin themes;
   `examples-fill-states.html` shows text on fills (WCAG 2 vs APCA pick) and button hover / press states;
+  `examples-contrast.html` shows the contrast limits (focus color 3:1, primary text 4.5:1 for any primary);
   `examples-variables.html` lists every token in groups (input / derived, light + dark values).
 - **What belongs here (three categories):** INPUTS = what a theme decides (keep few);
   DERIVED = shared formulas for anything more than one consumer asks (hover / active steps,
@@ -116,7 +117,7 @@ traces this end-to-end for the primary color — read it before touching token s
 - **Loader:** one loader for the app and every component — `--base-loader-icon / -rotate /
   -duration / -size`, drawn as a mask + rotate animation (`docs/variables.md` → Loader). Its duration is the
   one exception to the four speeds and slows (never stops) under reduced motion. `e2e/loader.spec.ts`
-  runs in Chromium, Firefox and WebKit, as does `e2e/motion.spec.ts` (the only two specs in the firefox / webkit projects).
+  runs in Chromium, Firefox and WebKit, as do `e2e/motion.spec.ts` and `e2e/contrast.spec.ts` (the only three specs in the firefox / webkit projects).
 - **Motion:** components use only the four `--base-duration-*` speeds and the `--base-ease-*`
   easings (no one-off durations; snappy over animated). Motion off: the durations at `0s` in CSS,
   or the shortcut `data-motion="none"`. Motion levels `[data-motion="none|snappy|smooth"]` (one

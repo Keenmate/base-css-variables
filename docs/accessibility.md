@@ -15,7 +15,8 @@ side every consumer inherits — contrast, focus and motion — listed here.
   `--base-main-bg`. Level 4 is for disabled and decorative text only, not for content.
 - **Role text** — `--base-<role>-text-color` is the role as *foreground* on the page surface (a dark
   shade in light mode, a light shade in dark mode), so links and status text stay readable where the
-  vivid `--base-<role>-color` fill would not.
+  vivid `--base-<role>-color` fill would not. Primary and secondary derive it and hold it to 4.5:1 on
+  the default surfaces whatever the fill (since 2.3.0).
 - **Control outlines** — `--base-input-border-color` has about twice the divider's
   (`--base-border-color`) contrast, so a field reads as a field.
 - **Light / dark** — colors are `light-dark()` pairs and follow `color-scheme`; the file sets
@@ -25,11 +26,18 @@ side every consumer inherits — contrast, focus and motion — listed here.
 ## Focus
 
 - **Keyboard focus on an item** — `--base-focused-outline` (`var(--base-outline-width) solid
-  var(--base-primary-color)`) marks the one item the keyboard / mouse cursor is on in lists, trees and
+  var(--base-focused-outline-color)`) marks the one item the keyboard / mouse cursor is on in lists, trees and
   grids. Consumers draw it as an inset `outline`, so it never shifts layout or bleeds onto neighbouring
   rows. `--base-focused-bg` is `transparent` by default: the outline alone marks focus.
-- **Focused input** — `--base-input-border-focus` (the primary color) plus the
-  `--base-input-box-shadow-focus` halo.
+- **A readable focus color for any primary** — `--base-focused-outline-color` is the primary held to
+  3:1 (WCAG 2.4.11 / 1.4.11) on every default surface, a hovered row included: a navy primary in dark
+  mode or a yellow one in light mode is moved toward white / black only as far as needed. Draw every
+  focus indicator with it (or `--base-focused-outline`), never with the raw primary.
+- **Focused input** — `--base-input-border-focus` (the focus color) plus the
+  `--base-input-box-shadow-focus` ring: together a solid 2px band in the focus color (`--base-outline-width`).
+- **Focus width** — every focus mark is `--base-outline-width` (`2px` since 2.3.0) wide: an item's inset
+  outline, a field's border + ring, a button's / link's / checkbox's outline (drawn 2px outside). 1px
+  in the focus color was hard to see, and WCAG 2.2 (2.4.13 Focus Appearance) asks for about 2px.
 - **Focus vs selection** — focus (one item) and selection (0..n items) are separate states with
   separate tokens, so keyboard users can see the cursor inside a selection. See
   [variables.md → Item states](variables.md#item-states).

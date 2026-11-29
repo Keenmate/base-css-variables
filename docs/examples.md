@@ -17,6 +17,8 @@ and every variable. The design notes are there too.
   with live input pickers and formula knobs.
 - `examples-fill-states.html` — text on fills (WCAG 2 vs APCA pick, with both scores), hover / press
   options for buttons, and how a theme overrides a button component's state tokens.
+- `examples-contrast.html` — the focus color and primary text held to 3:1 / 4.5:1 for any primary:
+  before / now with problem presets (navy, yellow, …) in light and dark, and a 72-primary sweep.
 - `examples-variables.html` — every `--base-*` token in logical groups, marked input or derived,
   with its light and dark value, a preview and its definition.
 

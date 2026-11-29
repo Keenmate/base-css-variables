@@ -26,9 +26,10 @@ export default definePlaywrightConfig({
   use: { baseURL: DEV_URL },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    // The loader (a mask image + animation) and the motion levels: checked in all three engines.
-    { name: 'firefox', testMatch: /(loader|motion)\.spec\.ts/, use: { ...devices['Desktop Firefox'] } },
-    { name: 'webkit', testMatch: /(loader|motion)\.spec\.ts/, use: { ...devices['Desktop Safari'] } },
+    // The loader (a mask image + animation), the motion levels and the contrast limits
+    // (relative-color maths): checked in all three engines.
+    { name: 'firefox', testMatch: /(loader|motion|contrast)\.spec\.ts/, use: { ...devices['Desktop Firefox'] } },
+    { name: 'webkit', testMatch: /(loader|motion|contrast)\.spec\.ts/, use: { ...devices['Desktop Safari'] } },
   ],
   webServer: { url: `${DEV_URL}/examples-item-states.html`, timeout: 30_000 },
 });

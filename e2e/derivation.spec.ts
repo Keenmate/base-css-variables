@@ -38,6 +38,12 @@ const bg = (page: Page, value: string) => paint(page, `background-color: ${value
 const borderColor = (page: Page, shorthand: string) => paint(page, `border: ${shorthand}`, 'border-top-color');
 const color = (page: Page, value: string) => paint(page, `color: ${value}`, 'color');
 
+/** A computed color as 8-bit sRGB [r, g, b]: the contrast-limited tokens compute to color(srgb …) floats. */
+const rgb8 = (c: string) => {
+  const n = c.match(/-?[\d.]+(e-?\d+)?/g)!.slice(0, 3).map(Number);
+  return c.startsWith('color(') ? n.map((v) => Math.round(v * 255) + 0) : n;
+};
+
 const RED = 'rgb(255, 0, 0)';
 const GREEN = 'rgb(0, 128, 0)';
 
@@ -45,13 +51,17 @@ test('primary: tints, input borders and item states follow --base-primary-color'
   await open(page);
   await setRoot(page, { '--base-primary-color': RED });
 
-  expect(await borderColor(page, 'var(--base-input-border-focus)')).toBe(RED);
+  // Focus: the primary held to 3:1 — pure red already passes on white, so it stays red.
+  expect(rgb8(await borderColor(page, 'var(--base-input-border-focus)'))).toEqual([255, 0, 0]);
   expect(await borderColor(page, 'var(--base-input-border-hover)')).toBe(RED);
-  expect(await paint(page, 'box-shadow: var(--base-input-box-shadow-focus)', 'box-shadow')).toBe(`${await color(page, `color-mix(in srgb, ${RED} 5%, transparent)`)} 0px 0px 0px 3px`);
+  // The focused field: a focus-colored border + a solid ring, together --base-outline-width (2px).
+  const shadow = await paint(page, 'box-shadow: var(--base-input-box-shadow-focus)', 'box-shadow');
+  expect(shadow).toMatch(/ 0px 0px 0px 1px$/);
+  expect(rgb8(shadow)).toEqual([255, 0, 0]);
   expect(await bg(page, 'var(--base-primary-bg-subtle)')).toBe(await bg(page, `color-mix(in srgb, ${RED} 10%, transparent)`));
   expect(await bg(page, 'var(--base-primary-bg-subtle-hover)')).toBe(await bg(page, `color-mix(in srgb, ${RED} 15%, transparent)`));
   expect(await bg(page, 'var(--base-selected-bg)')).toBe(await bg(page, `color-mix(in srgb, ${RED} 10%, transparent)`));
-  expect(await paint(page, 'outline: var(--base-focused-outline)', 'outline-color')).toBe(RED);
+  expect(rgb8(await paint(page, 'outline: var(--base-focused-outline)', 'outline-color'))).toEqual([255, 0, 0]);
 });
 
 test('drop target: success tint and border by default, apart from the primary selection', async ({ page }) => {
@@ -141,21 +151,30 @@ for (const role of ['primary', 'secondary'] as const) {
   for (const [scheme, mix, pct] of [['light', 'black', 45], ['dark', 'white', 25]] as const) {
     test(`${role}: text color (${scheme}) follows the fill and reads on the main surface`, async ({ page }) => {
       await open(page, scheme);
-      const fg = await color(page, `var(--base-${role}-text-color)`);
       const surface = await bg(page, 'var(--base-main-bg)');
       const lum = (c: string) => {
-        const scale = c.startsWith('color(srgb') ? 1 : 255;  // color-mix() serializes as color(srgb 0–1 …)
-        const [r, g, b] = c.replace('color(srgb', '').match(/[\d.]+/g)!.slice(0, 3).map((v) => {
-          const x = +v / scale;
+        const [r, g, b] = rgb8(c).map((v) => {
+          const x = v / 255;
           return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
         });
         return 0.2126 * r + 0.7152 * g + 0.0722 * b;
       };
-      const [hi, lo] = [lum(fg), lum(surface)].sort((a, b) => b - a);
-      expect((hi + 0.05) / (lo + 0.05)).toBeGreaterThanOrEqual(4.5);
+      const contrast = (a: string, b: string) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+      expect(contrast(await color(page, `var(--base-${role}-text-color)`), surface)).toBeGreaterThanOrEqual(4.5);
 
+      // Follows the fill: the ${mix} mix, held to 4.5:1. Red in light mode already passes (the mix
+      // as it is); in dark mode the mix is ~3.6:1, so it is lifted — still red, now readable.
       await setRoot(page, { [`--base-${role}-color`]: RED });
-      expect(await color(page, `var(--base-${role}-text-color)`)).toBe(await color(page, `color-mix(in srgb, ${mix} ${pct}%, ${RED})`));
+      const fg = await color(page, `var(--base-${role}-text-color)`);
+      const mixed = await color(page, `color-mix(in srgb, ${mix} ${pct}%, ${RED})`);
+      if (scheme === 'light') expect(rgb8(fg)).toEqual(rgb8(mixed));
+      else {
+        expect(contrast(mixed, surface)).toBeLessThan(4.5);
+        expect(contrast(fg, surface)).toBeGreaterThanOrEqual(4.5);
+        const [r, g, b] = rgb8(fg);
+        expect(r).toBe(255);
+        expect(Math.max(g, b)).toBeLessThan(160);
+      }
     });
   }
 }

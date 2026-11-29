@@ -1,0 +1,391 @@
+<meta name="kmwc:title" content="Focus & primary text">
+<meta name="kmwc:subtitle" content="--base-focused-outline-color / --base-primary-text-color stay readable for any primary">
+<meta name="kmwc:entry" content="none">
+<link rel="stylesheet" href="/base-variables.css" vite-ignore>
+<style>
+  .co-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; }
+  .co-controls .preset { font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 6px; cursor: pointer;
+    border: var(--base-border); background: var(--base-main-bg); color: var(--base-text-color-1); display: inline-flex; gap: 6px; align-items: center; }
+  .co-controls .preset[aria-pressed="true"] { border-color: var(--base-text-color-1); font-weight: 600; }
+  .co-controls .preset i { width: 12px; height: 12px; border-radius: 3px; background: var(--c); border: var(--base-border); }
+
+  /* Before = 2.2.0 (raw primary, 1px, a 5% halo); now = the contract tokens. Each variant draws with
+   * --ring / --ptext. */
+  .is-before {
+    --base-outline-width: 1px;
+    --base-input-box-shadow-focus: 0 0 0 3px color-mix(in srgb, var(--base-primary-color) 5%, transparent);
+    --ring: var(--base-primary-color);
+    --ptext: light-dark(color-mix(in srgb, black 45%, var(--base-primary-color)), color-mix(in srgb, white 25%, var(--base-primary-color)));
+  }
+  .is-now { --ring: var(--base-focused-outline-color); --ptext: var(--base-primary-text-color); }
+
+  .co-modes { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); }
+  .co-mode { background: var(--base-page-bg); color: var(--base-text-color-1); border-radius: 8px; padding: 12px; border: var(--base-border); }
+  .co-mode > h3 { margin: 0 0 8px; font-size: 13px; }
+  .co-pair { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); }
+  .co-v { background: var(--base-main-bg); border: var(--base-border); border-radius: 6px; padding: 10px; font-size: 13px; min-width: 0; }
+  .co-v__title { font-weight: 600; margin: 0 0 8px; font-size: 12px; color: var(--base-text-color-2); }
+  .co-list { list-style: none; margin: 0 0 10px; padding: 0; }
+  .co-list li { padding: 5px 8px; border-radius: 4px; cursor: default; }
+  .co-list li.is-hover, .co-list li:hover { background: var(--base-hover-bg); }
+  .co-list li.is-sel { background: var(--base-selected-bg); color: var(--ptext); font-weight: 600; }
+  .co-list li.is-focus, .co-list li:focus-visible {
+    outline: var(--base-outline-width) solid var(--ring);
+    outline-offset: calc(-1 * var(--base-outline-width));
+  }
+  .co-input {
+    font: inherit; width: 100%; box-sizing: border-box; margin: 0 0 10px;
+    padding: 5px 8px; border-radius: 4px; color: var(--base-input-text-color); background: var(--base-input-bg);
+    border: var(--base-input-border);
+  }
+  .co-input.is-focus, .co-input:focus { outline: none; border: var(--base-border-width) solid var(--ring); box-shadow: var(--base-input-box-shadow-focus); }
+  .co-text { margin: 0 0 10px; }
+  .co-text a { color: var(--ptext); font-weight: 600; }
+  .co-badge { padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--base-primary-bg-subtle); color: var(--ptext); }
+  .co-read { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; margin: 0; font-size: 11px; color: var(--base-text-color-2); }
+  .co-read dd { margin: 0; font-family: var(--base-font-family-mono); text-align: right; }
+  .co-read dd.ok { color: var(--base-success-text-color); }
+  .co-read dd.bad { color: var(--base-danger-text-color); font-weight: 700; }
+  .co-probe { display: none; }
+
+  /* CO02 sweep */
+  #co-sweep-wrap { overflow-x: auto; }
+  .co-sweep { min-width: 760px; display: grid; gap: 4px; grid-template-columns: 72px repeat(12, minmax(0, 1fr)); font-size: 10px; font-family: var(--base-font-family-mono); }
+  .co-sweep .hd { color: var(--base-text-color-2); align-self: center; text-align: center; }
+  .co-sweep .hd.row { text-align: right; padding-right: 6px; }
+  .co-cell { background: var(--base-main-bg); border-radius: 4px; padding: 4px 3px; display: grid; gap: 3px; justify-items: center; }
+  .co-cell .sw { width: 100%; height: 10px; border-radius: 2px; background: var(--base-primary-color); }
+  .co-cell .rings { display: flex; gap: 3px; }
+  .co-cell .rings span { width: 16px; height: 12px; border-radius: 2px; background: var(--base-hover-bg);
+    outline: var(--base-outline-width) solid var(--ring); outline-offset: calc(-1 * var(--base-outline-width)); }
+  .co-cell .rings span:first-child { --ring: var(--base-primary-color); }
+  .co-cell .rings span:last-child { --ring: var(--base-focused-outline-color); }
+  .co-cell b { font-weight: 400; }
+  .co-cell b.bad { color: var(--base-danger-text-color); font-weight: 700; }
+  .co-cell b.ok { color: var(--base-success-text-color); }
+  .co-sum { margin: 8px 0 0; font-size: 13px; }
+
+  /* CO02 form: fields draw focus as a border + ring (--base-input-border-focus + --base-input-box-shadow-focus); standalone
+   * controls (checkbox, radio, button, link) as an outline 2px outside, on the surface. */
+  .co-f { display: grid; gap: 8px; font-size: 13px; }
+  .co-f label.fld { display: grid; gap: 3px; color: var(--base-text-color-2); font-size: 12px; }
+  .co-f input:not([type="checkbox"], [type="radio"]), .co-f select, .co-f textarea {
+    font: inherit; font-size: 13px; width: 100%; box-sizing: border-box; padding: 5px 8px; border-radius: 4px;
+    color: var(--base-input-text-color); background: var(--base-input-bg); border: var(--base-input-border);
+  }
+  .co-f textarea { resize: vertical; min-height: 44px; }
+  .co-f ::placeholder { color: var(--base-input-placeholder-color); }
+  .co-f input:not([type="checkbox"], [type="radio"]):hover, .co-f select:hover, .co-f textarea:hover { border: var(--base-input-border-hover); }
+  .co-f input:not([type="checkbox"], [type="radio"]):focus, .co-f select:focus, .co-f textarea:focus {
+    outline: none; border: var(--base-border-width) solid var(--ring); box-shadow: var(--base-input-box-shadow-focus);
+  }
+  .co-f [aria-invalid="true"], .co-f [aria-invalid="true"]:hover { border-color: var(--base-danger-color) !important; }
+  .co-f [aria-invalid="true"]:focus { outline: var(--base-outline-width) solid var(--ring) !important; outline-offset: 2px; }
+  .co-f .err { color: var(--base-danger-text-color); font-size: 11px; }
+  .co-f [readonly] { background: var(--base-subtle-bg); }
+  .co-f :disabled { background: var(--base-input-bg-disabled); opacity: var(--base-disabled-opacity); cursor: not-allowed; }
+  .co-f .opts { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--base-text-color-1); }
+  .co-f .opts label { display: inline-flex; gap: 6px; align-items: center; }
+  .co-f input[type="checkbox"], .co-f input[type="radio"] { accent-color: var(--base-primary-color); margin: 0; }
+  .co-f input[type="checkbox"]:focus-visible, .co-f input[type="radio"]:focus-visible,
+  .co-f button:focus-visible, .co-f a:focus-visible {
+    outline: var(--base-outline-width) solid var(--ring); outline-offset: 2px;
+  }
+  .co-f a { color: var(--ptext); font-weight: 600; border-radius: 2px; }
+  .co-f .btns { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .co-f button {
+    font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 4px; cursor: pointer;
+    border: var(--base-border-width) solid transparent;
+  }
+  .co-f .primary { background: var(--base-primary-color); color: var(--base-on-primary-text-color); }
+  .co-f .primary:hover { background: var(--base-primary-color-hover); }
+  .co-f .secondary { background: transparent; color: var(--base-text-color-1); border-color: var(--base-input-border-color); }
+  .co-f .secondary:hover { background: var(--base-hover-bg); }
+</style>
+
+<div class="note info">
+  The ring around a focused item and primary-coloured text used to be the primary itself
+  (ring) or the primary with a fixed 25% of white (text, dark mode). That reads fine for the default
+  blue, but a navy primary in dark mode or a yellow one in light mode gives a ring and text you can
+  hardly see. Now both are held to a <strong>contrast limit</strong>: the colour moves toward white
+  (dark mode) or black (light mode) only as far as it must, so a primary that already passes is
+  unchanged. Rings need 3:1 (WCAG 2.4.11 / 1.4.11), text 4.5:1.
+</div>
+
+<section class="card">
+  <h2>CO01 · Before and now, with the primary you pick</h2>
+  <p>Pick a primary (the presets are the problem cases). Each panel has a focused row, a focused
+    row under the mouse, a selected row, a focused field, a link and a soft badge. <em>Before</em> is
+    the 2.2.0 formula, <em>now</em> the contract. Tab into the lists and the fields to see the real
+    focus ring; the numbers are WCAG 2 contrast ratios against the surface each one sits on.</p>
+  <div class="co-controls" id="co-presets"></div>
+  <div class="co-controls">
+    <label>Custom <input type="color" id="co-color" value="#3b82f6"></label>
+    <label>Outline width
+      <select id="co-width">
+        <option value="">2px (contract)</option>
+        <option value="1px">1px (2.2.0)</option>
+      </select>
+    </label>
+  </div>
+  <div class="co-modes" id="co-stage"></div>
+  <div class="code-block"><pre><code id="co-css"></code></pre></div>
+</section>
+
+<section class="card">
+  <h2>CO02 · Tab through a form</h2>
+  <p>Click into the first field and press <kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd>: the
+    order runs light before → light now → dark before → dark now. Fields: empty, filled, invalid,
+    read-only, disabled (skipped), a select and a textarea; then checkboxes, radios (arrow keys move
+    inside the group), buttons and a link. <em>Now</em> is the one contract focus style: fields get
+    the focus-colored border + a 1px ring outside it (one 2px band, no layout shift), checkboxes,
+    buttons and links a 2px outline 2px outside. <em>Before</em> is 2.2.0: a 1px border color
+    change with a 5% halo, a 1px outline. (A 3px band and a translucent 35% halo were tried and
+    turned down — design-decisions §8.) The primary and the outline width are the ones picked in
+    CO01, or here:</p>
+  <div class="co-controls">
+    <label>Primary <select id="co-form-primary"></select></label>
+  </div>
+  <div class="co-modes" id="co-form-stage"></div>
+</section>
+
+<section class="card">
+  <h2>CO03 · Every primary at once</h2>
+  <p>Twelve hues × six lightnesses (saturation 80%). Each cell: the primary, then two rings on a
+    hovered row (the hardest surface): left the raw primary (before), right
+    <code>--base-focused-outline-color</code> (now). Below them the ring contrast before → now, and
+    the primary text before → now (against the main surface). Red = under the limit.</p>
+  <div class="co-controls">
+    <label>Mode
+      <select id="co-sweep-mode">
+        <option value="dark">dark</option>
+        <option value="light">light</option>
+      </select>
+    </label>
+  </div>
+  <div id="co-sweep-wrap"><div class="co-sweep" id="co-sweep"></div></div>
+  <p class="co-sum" id="co-sum"></p>
+</section>
+
+<section class="card">
+  <h2>CO04 · Using it in a component</h2>
+  <p>Draw focus with <code>--base-focused-outline</code> (or its colour, for a border or a box
+    shadow), never with the raw primary or your own accent. The fallback is the same formula on the
+    component's own accent, so the component is readable without the contract too:</p>
+  <div class="code-block"><pre><code>.xx-item:focus-visible {
+  outline: var(--base-focused-outline,
+    var(--base-outline-width, 2px) solid var(--xx-focus-color));
+  outline-offset: calc(-1 * var(--base-outline-width, 2px));
+}
+
+:host {
+  /* The contract's formula on the component's accent: luminance ≤ 0.235 (light) /
+   * ≥ 0.33 (dark), in linear sRGB — see base-variables.css, ITEM STATES → FOCUS. */
+  --xx-focus-color: var(--base-focused-outline-color, light-dark(
+    color(from var(--xx-accent-color) srgb-linear
+      calc(r * min(1, 0.235 / (0.2126 * r + 0.7152 * g + 0.0722 * b)))
+      calc(g * min(1, 0.235 / (0.2126 * r + 0.7152 * g + 0.0722 * b)))
+      calc(b * min(1, 0.235 / (0.2126 * r + 0.7152 * g + 0.0722 * b)))),
+    color(from var(--xx-accent-color) srgb-linear
+      calc(r + (1 - r) * clamp(0, (0.33 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) / (1 - (0.2126 * r + 0.7152 * g + 0.0722 * b)), 1))
+      calc(g + (1 - g) * clamp(0, (0.33 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) / (1 - (0.2126 * r + 0.7152 * g + 0.0722 * b)), 1))
+      calc(b + (1 - b) * clamp(0, (0.33 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) / (1 - (0.2126 * r + 0.7152 * g + 0.0722 * b)), 1)))));
+}</code></pre></div>
+  <p><strong>Why linear sRGB.</strong> Luminance there is a plain sum,
+    <code>0.2126 r + 0.7152 g + 0.0722 b</code>, so "scale the channels down" (light) or "mix them
+    toward white" (dark) by a computed amount hits a target luminance exactly — and contrast is a
+    function of luminance. Clamping OKLCH lightness instead keeps the chroma, which pushes a
+    saturated blue outside sRGB; the browser clips it back and the ring ends up near 2:1.</p>
+  <p><strong>The limits</strong> are tuned to the default surfaces: the ring to the lightest one it
+    is drawn on in dark mode (a hovered row) and the darkest in light mode; the text to main, page,
+    elevated, subtle and the selected tint. A theme with much lighter dark surfaces gets less margin.</p>
+</section>
+
+<script type="module">
+  const $ = (id) => document.getElementById(id);
+  const PRESETS = [
+    ['Default blue', '#3b82f6'], ['Navy', '#1e3a8a'], ['Deep navy', '#172554'], ['Pure blue', '#0000ff'],
+    ['Purple', '#581c87'], ['Yellow', '#facc15'], ['Light cyan', '#67e8f9'], ['Lime', '#a3e635'],
+  ];
+  const stage = $('co-stage');
+
+  /* Contrast: paint colours on a 1px canvas (composites translucent ones), WCAG 2 ratio. */
+  const cx = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+  const paint = (...colors) => {
+    cx.clearRect(0, 0, 1, 1);
+    for (const c of colors) { cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); }
+    return [...cx.getImageData(0, 0, 1, 1).data].slice(0, 3);
+  };
+  const lum = (c) => {
+    const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  // Computed colour of a CSS colour expression, read on a probe inside `el` (so light-dark() and
+  // the [data-theme] re-derivation apply).
+  const probeColor = (el, expr) => {
+    let p = el.querySelector(':scope > .co-probe');
+    if (!p) { p = document.createElement('i'); p.className = 'co-probe'; el.append(p); }
+    p.style.color = `color(from ${expr} srgb r g b / alpha)`; // canvas reads srgb-linear coarsely at the dark end
+    return getComputedStyle(p).color;
+  };
+  // ring vs main + hovered row, text vs main + selected tint
+  function measure(el) {
+    const c = (e) => probeColor(el, e);
+    const main = c('var(--base-main-bg)');
+    const ring = paint(c('var(--ring)')), text = paint(c('var(--ptext)'));
+    const mainPx = paint(main);
+    const hoverPx = paint(main, c('var(--base-hover-bg)'));
+    const tintPx = paint(main, c('var(--base-selected-bg)'));
+    return {
+      ringMain: ratio(ring, mainPx), ringHover: ratio(ring, hoverPx),
+      textMain: ratio(text, mainPx), textTint: ratio(text, tintPx),
+    };
+  }
+
+  /* -------------------------------------------------------------- CO01 */
+  const variant = (cls, title) => `
+    <div class="co-v ${cls}">
+      <div class="co-v__title">${title}</div>
+      <ul class="co-list">
+        <li tabindex="0">Inbox</li>
+        <li tabindex="0" class="is-focus">Sent · focused</li>
+        <li tabindex="0" class="is-focus is-hover">Drafts · focused, hovered</li>
+        <li tabindex="0" class="is-sel">Archive · selected</li>
+      </ul>
+      <input class="co-input is-focus" value="Focused field" aria-label="Focused field (static)">
+      <input class="co-input" placeholder="Click / tab here" aria-label="A real field">
+      <p class="co-text"><a href="#" onclick="return false">A primary link</a> · <span class="co-badge">Badge</span></p>
+      <dl class="co-read">
+        <dt>Ring on the row</dt><dd data-k="ringMain" data-min="3"></dd>
+        <dt>Ring on a hovered row</dt><dd data-k="ringHover" data-min="3"></dd>
+        <dt>Text on the surface</dt><dd data-k="textMain" data-min="4.5"></dd>
+        <dt>Text on the selected tint</dt><dd data-k="textTint" data-min="4.5"></dd>
+      </dl>
+    </div>`;
+  stage.innerHTML = ['light', 'dark'].map((m) => `
+    <div class="co-mode" data-theme="${m}" data-mode="${m}">
+      <h3>${m === 'light' ? 'Light' : 'Dark'} mode</h3>
+      <div class="co-pair">${variant('is-before', 'Before · 2.2.0')}${variant('is-now', 'Now')}</div>
+    </div>`).join('');
+
+  const results = {};
+  function readouts() {
+    for (const mode of stage.querySelectorAll('.co-mode')) {
+      for (const v of mode.querySelectorAll('.co-v')) {
+        const m = measure(v);
+        results[`${mode.dataset.mode}-${v.classList.contains('is-now') ? 'now' : 'before'}`] = m;
+        for (const dd of v.querySelectorAll('dd')) {
+          const x = m[dd.dataset.k];
+          const ok = x >= Number(dd.dataset.min);
+          dd.textContent = `${x.toFixed(2)}:1 ${ok ? '✓' : '✗'}`;
+          dd.className = ok ? 'ok' : 'bad';
+        }
+      }
+    }
+  }
+
+  let current = '#3b82f6';
+  $('co-presets').innerHTML = PRESETS.map(([n, c]) =>
+    `<button type="button" class="preset" data-color="${c}" style="--c: ${c}"><i></i>${n}</button>`).join('');
+  /* -------------------------------------------------------------- CO02 */
+  const form = (id, title) => `
+    <form class="co-v co-f" onsubmit="return false">
+      <div class="co-v__title">${title}</div>
+      <label class="fld">Name <input placeholder="Your name"></label>
+      <label class="fld">Email <input type="email" value="jana@example.com"></label>
+      <label class="fld">Password <input type="password" value="123" aria-invalid="true" aria-describedby="${id}-err">
+        <span class="err" id="${id}-err">At least 8 characters</span></label>
+      <label class="fld">Customer ID (read-only) <input value="C-10442" readonly></label>
+      <label class="fld">Company (disabled) <input value="Keenmate s.r.o." disabled></label>
+      <label class="fld">Country <select><option>Czechia</option><option>Slovakia</option><option>Germany</option></select></label>
+      <label class="fld">Note <textarea rows="2" placeholder="Anything else?"></textarea></label>
+      <div class="opts">
+        <label><input type="checkbox" checked> Newsletter</label>
+        <label><input type="checkbox"> Product news</label>
+      </div>
+      <div class="opts" role="radiogroup" aria-label="Billing">
+        <label><input type="radio" name="${id}-bill" checked> Monthly</label>
+        <label><input type="radio" name="${id}-bill"> Yearly</label>
+      </div>
+      <div class="btns">
+        <button type="submit" class="primary">Save</button>
+        <button type="button" class="secondary">Cancel</button>
+        <button type="button" class="secondary" disabled>Archive</button>
+        <a href="#" onclick="return false">Forgot password?</a>
+      </div>
+    </form>`;
+  const formStage = $('co-form-stage');
+  formStage.innerHTML = ['light', 'dark'].map((m) => `
+    <div class="co-mode" data-theme="${m}" data-mode="${m}">
+      <h3>${m === 'light' ? 'Light' : 'Dark'} mode</h3>
+      <div class="co-pair">
+        <div class="is-before" style="display: contents">${form(`f-${m}-b`, 'Before · 2.2.0')}</div>
+        <div class="is-now" style="display: contents">${form(`f-${m}-n`, 'Now')}</div>
+      </div>
+    </div>`).join('');
+  $('co-form-primary').innerHTML = PRESETS.map(([n, c]) => `<option value="${c}">${n} ${c}</option>`).join('') +
+    '<option value="" hidden>Custom</option>';
+  $('co-form-primary').addEventListener('change', (e) => apply(e.target.value));
+
+
+  function apply(color) {
+    current = color;
+    $('co-color').value = color;
+    const w = $('co-width').value;
+    for (const s of [stage, formStage]) {
+      if (color === '#3b82f6') s.style.removeProperty('--base-primary-color');
+      else s.style.setProperty('--base-primary-color', color);
+      if (w) s.style.setProperty('--base-outline-width', w); else s.style.removeProperty('--base-outline-width');
+    }
+    $('co-form-primary').value = PRESETS.some(([, c]) => c === color) ? color : '';
+    for (const b of $('co-presets').children) b.setAttribute('aria-pressed', String(b.dataset.color === color));
+    const lines = [];
+    if (color !== '#3b82f6') lines.push(`  --base-primary-color: ${color};`);
+    if (w) lines.push(`  --base-outline-width: ${w};`);
+    $('co-css').textContent = lines.length ? `:root {\n${lines.join('\n')}\n}` : '/* no overrides, the contract defaults */';
+    readouts();
+  }
+  $('co-presets').addEventListener('click', (e) => { const b = e.target.closest('.preset'); if (b) apply(b.dataset.color); });
+  $('co-color').addEventListener('input', (e) => apply(e.target.value));
+  $('co-width').addEventListener('change', () => apply(current));
+
+  /* -------------------------------------------------------------- CO03 */
+  const HUES = Array.from({ length: 12 }, (_, i) => i * 30);
+  const LIGHTS = [10, 25, 40, 55, 70, 85];
+  function sweep() {
+    const mode = $('co-sweep-mode').value;
+    const grid = $('co-sweep');
+    grid.setAttribute('data-theme', mode);
+    grid.innerHTML = '<span></span>' + HUES.map((h) => `<span class="hd">${h}°</span>`).join('') +
+      LIGHTS.map((l) => `<span class="hd row">L ${l}%</span>` + HUES.map((h) =>
+        `<div class="co-cell base-scope" style="--base-primary-color: hsl(${h} 80% ${l}%)">
+           <div class="sw"></div><div class="rings"><span></span><span></span></div>
+           <div data-r></div><div data-t></div>
+         </div>`).join('')).join('');
+    let fails = { ringBefore: 0, ringNow: 0, textBefore: 0, textNow: 0 };
+    const fmt = (b, n, min) => `<b class="${b < min ? 'bad' : 'ok'}">${b.toFixed(1)}</b>→<b class="${n < min ? 'bad' : 'ok'}">${n.toFixed(1)}</b>`;
+    for (const cell of grid.querySelectorAll('.co-cell')) {
+      const c = (e) => probeColor(cell, e);
+      const main = c('var(--base-main-bg)');
+      const mainPx = paint(main), hoverPx = paint(main, c('var(--base-hover-bg)'));
+      const oldText = c(`light-dark(color-mix(in srgb, black 45%, var(--base-primary-color)), color-mix(in srgb, white 25%, var(--base-primary-color)))`);
+      const rb = Math.min(ratio(paint(c('var(--base-primary-color)')), mainPx), ratio(paint(c('var(--base-primary-color)')), hoverPx));
+      const rn = Math.min(ratio(paint(c('var(--base-focused-outline-color)')), mainPx), ratio(paint(c('var(--base-focused-outline-color)')), hoverPx));
+      const tb = ratio(paint(oldText), mainPx), tn = ratio(paint(c('var(--base-primary-text-color)')), mainPx);
+      fails.ringBefore += rb < 3; fails.ringNow += rn < 3; fails.textBefore += tb < 4.5; fails.textNow += tn < 4.5;
+      cell.querySelector('[data-r]').innerHTML = fmt(rb, rn, 3);
+      cell.querySelector('[data-t]').innerHTML = fmt(tb, tn, 4.5);
+      cell.title = cell.style.getPropertyValue("--base-primary-color");
+    }
+    const n = HUES.length * LIGHTS.length;
+    $('co-sum').innerHTML = `${mode} mode, ${n} primaries: ring under 3:1 — before <strong>${fails.ringBefore}</strong>, now <strong>${fails.ringNow}</strong>; ` +
+      `text under 4.5:1 — before <strong>${fails.textBefore}</strong>, now <strong>${fails.textNow}</strong>.`;
+    results.sweep = { ...results.sweep, [mode]: fails };
+  }
+  $('co-sweep-mode').addEventListener('change', sweep);
+
+  apply('#1e3a8a');
+  sweep();
+  window.__demo = { ready: true, apply, results, sweep, setSweepMode: (m) => { $('co-sweep-mode').value = m; sweep(); } };
+</script>
