@@ -16,6 +16,16 @@ that **cascade from these `--base-*` values**. Define the base layer once and ev
 component picks up a consistent, coordinated theme. Override a single `--base-*`
 variable and the change propagates everywhere.
 
+## What's New in v2.3.0
+
+Upgrade guide: the [2.3.0 release notes](release-notes/2.3.0.md); full list: the
+[CHANGELOG 2.3.0 section](CHANGELOG.md).
+
+- **Token — `--base-focused-outline-color`, a focus color that is readable with any primary** — the focus ring used to be the raw primary, so a navy primary gave a ring of 1.4:1 in dark mode, and even the default blue was only 2.4:1 on a hovered row in dark mode; WCAG asks for 3:1. The new derived token moves the primary toward white (dark mode) or black (light mode) only as far as needed for 3:1 on every default surface, so a primary that already passes is unchanged. The step is exact because it is computed from luminance in linear sRGB, and dark mode first raises the OKLCH lightness, so the hue stays (navy becomes periwinkle, not grey). `--base-focused-outline` and `--base-input-border-focus` use it. Components should draw focus with `--base-focused-outline`, never with the raw primary or their own accent.
+- **Focus — every focus mark is a solid 2px** — in light mode the old focus looked like a faint shadow: a field only changed its 1px border from grey to blue (nearly the same lightness) behind a 5% halo, and buttons got a 1px hairline. `--base-outline-width` is now `2px`, and a focused field gets a solid ring in the focus color outside its border (`--base-input-box-shadow-focus`), so border + ring make one 2px line with no layout shift. Rows get a 2px inset ring; buttons, links and checkboxes get a 2px outline. Components with a `var(--base-outline-width, 1px)` fallback should change it to `2px` (the contract check reports it).
+- **Tokens — `--base-primary-text-color` / `--base-secondary-text-color` held to 4.5:1** — the fixed mix (45% black in light mode, 25% white in dark mode) left a navy primary's links at 2.2–2.8:1 in dark mode. The mix stays, followed by the same contrast limit as the focus color. The default primary's dark-mode text is a shade lighter. These tokens now compute to `color(srgb …)` values, so compare colors by value, not by string.
+- **Examples — new design note "Focus & primary text"** — `examples-contrast.html`: pick a primary (navy, yellow, lime, …) and see the ring, a focused field, links and badges before and now in both modes, with contrast ratios; a form to Tab / Shift+Tab through (every field state, checkboxes, radios, buttons, a link); a 72-primary sweep (dark mode: 39 failing rings → 0, 31 failing texts → 0); and the fallback formula for components.
+
 ## What's New in v2.2.0
 
 Upgrade guide: the [2.2.0 release notes](release-notes/2.2.0.md); full list: the
@@ -23,15 +33,7 @@ Upgrade guide: the [2.2.0 release notes](release-notes/2.2.0.md); full list: the
 
 - **Token — `--base-rem` is `10px`, so components have the same size on every page** — the size multipliers (font sizes, spacing, radii, field heights) are written in 10px units, so `1.4` means 14px. Until now `--base-rem` was `1rem`, which is 10px only where the root font size is 10px, as in pure-admin. On any other page, loading the contract made every component bigger than intended: 1.6× on the browser's default 16px root, 1.4× on a SharePoint page with a 14px root. The components were already right without the contract, because their own fallback is `10px`. Now the contract agrees with them. pure-admin doesn't change: its root is 10px, so the sizes are identical. To make components follow the browser's font-size setting instead, set `--base-rem: 0.625rem` yourself on a page with a 16px root.
 
-## What's New in v2.1.0
-
-Upgrade guide: the [2.1.0 release notes](release-notes/2.1.0.md); full list: the
-[CHANGELOG 2.1.0 section](CHANGELOG.md).
-
-- **Tokens — `--base-container-narrow` / `--base-container-medium` set where a component counts as narrow, medium or wide** — two new tokens, `480px` and `768px`, for a component's *own* width rather than the window's. web-components-core's responsive rules gained a `container` axis (`narrow` / `medium` / `wide`): below `-narrow` a component is narrow, below `-medium` it is medium, otherwise wide. Core reads the tokens at the element, so setting them on a section moves the lines for every component inside it — a sidebar can call its components narrow sooner than the main area does. Core works without them (it has the same defaults). They're plain `px` like the breakpoints, not rem multipliers. pure-css mirrors them as `$base-container-narrow` / `$base-container-medium`. The new Sizing chapter SZ06 · Container sizes shows the same search form in a sidebar and in the main area of a resizable frame, with sliders that move the lines.
-- **Docs — which z-index tier a dialog or phone sheet uses** — the z-index scale in `docs/variables.md` now states that a dialog, a phone full-screen sheet or a drawer is the modal tier, so whatever opens inside it stacks above, and that a component's sub-layer is `calc(<tier> + 1)`, never a bare number (rulebook C-BV-15; core `Z_INDEX`).
-
-Earlier releases: [2.0.2 release notes](release-notes/2.0.2.md) · [CHANGELOG](CHANGELOG.md).
+Earlier releases: [2.1.0 release notes](release-notes/2.1.0.md) · [2.0.2 release notes](release-notes/2.0.2.md) · [CHANGELOG](CHANGELOG.md).
 
 ## Demos & docs
 

@@ -3,6 +3,57 @@
 All notable changes to `@keenmate/base-css-variables` are documented here. Format based on
 [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [2.3.0] - 2026-11-29 [PUBLISHED]
+
+### Added
+
+- **`--base-focused-outline-color` — a focus color that is readable for any primary.** The focus
+  ring was the raw primary: with a navy primary it was 1.4:1 in dark mode (WCAG wants 3:1 for a
+  focus indicator), and even the default blue was 2.4:1 on a hovered row in dark mode. The new
+  derived token is the primary moved toward white (dark) / black (light) only as far as needed for
+  3:1 on every default surface, a hovered row included: the luminance is computed in linear sRGB,
+  so the step is exact; dark mode lifts the OKLCH lightness first, so the hue stays (navy →
+  periwinkle, not grey). The default blue is unchanged in light mode and a step lighter in dark.
+  `--base-focused-outline` and `--base-input-border-focus` now use it. **Components:** draw focus
+  with `--base-focused-outline` (or this color), never the raw primary or your own accent —
+  web-components-core's dialog / sheet, web-grid, web-dropzone and web-daterangepicker do today.
+
+### Changed
+
+- **Every focus mark is 2px and solid.** `--base-outline-width` is `2px` (was `1px`): the focused
+  item's inset ring, and the width components use for a button / link / checkbox outline. A focused
+  field gets a solid ring in the focus color outside its border instead of the 5% halo —
+  `--base-input-shadow-color-focus` is `--base-focused-outline-color` (was 5% of the primary) and
+  `--base-input-box-shadow-focus` is `0 0 0 calc(var(--base-outline-width) - var(--base-border-width))`
+  (was `0 0 0 3px`), so border + ring make one 2px band. In light mode the old focus looked like a
+  faint shadow: the field's 1px border changed from grey to blue (nearly the same lightness) and a
+  1px outline was a hairline. **Components:** a `var(--base-outline-width, 1px)` fallback now fails
+  C2 — change it to `2px`; a component that reused `--base-input-shadow-color-focus` for a wider
+  halo now draws a solid ring that wide.
+- **`--base-primary-text-color` / `--base-secondary-text-color` are held to 4.5:1.** The fixed
+  mix (45% black light / 25% white dark) left a navy primary's text at 2.2–2.8:1 in dark mode, and some light primaries' text
+  under 4.5:1 in light mode (11 of the 72 in the sweep). The mix stays, then the same contrast limit as
+  the focus color applies (luminance ≤ 0.15 light / ≥ 0.38 dark). A fill that already passes is
+  unchanged; the default primary's dark-mode text is a shade lighter. The value now computes to
+  `color(srgb …)` floats — compare colors by value, not by string.
+
+### Documentation
+
+- **New design note `examples-contrast.html` (CO01–CO04):** pick a primary (navy, deep navy, pure
+  blue, purple, yellow, light cyan, lime or your own) and see the ring, a focused field, a link and
+  a badge before and now, in light and dark, with the contrast ratios; a form to (Shift+)Tab
+  through (empty, filled, invalid, read-only and disabled fields, select, textarea, checkboxes,
+  radios, buttons, a link); a 72-primary sweep (dark: 39 failing rings → 0, 31 failing texts → 0);
+  the formula to copy into a component's fallback.
+- `docs/variables.md`, `docs/accessibility.md` and design-decisions §6 / §8 / §9 / §15 describe the
+  limits, the 2px width and the ring, and why (fixed mix, OKLCH clamp alone and linear mix alone;
+  a 3px band and a 35% halo were tried and turned down).
+
+### Internal
+
+- `e2e/contrast.spec.ts` checks the presets and the sweep in Chromium, Firefox and WebKit; the
+  derivation and item-state specs compare colors as 8-bit values.
+
 ## [2.2.0] - 2026-11-27 [PUBLISHED]
 
 ### Changed
